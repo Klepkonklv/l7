@@ -1,0 +1,68 @@
+import sys
+import math
+
+def egcd(a, b):
+    if b == 0:
+        return (1, 0, a)
+    x, y, g = egcd(b, a % b)
+    return (y, x - (a // b) * y, g)
+
+def modinv(a, m):
+    x, _, g = egcd(a % m, m)
+    if g != 1:
+        return None
+    return x % m
+
+def discrete_log_bsgs(G, H, Q):
+    # Solve G^x ≡ H (mod Q), return smallest non-negative x or None
+    G %= Q
+    H %= Q
+    if H == 1:
+        return 0  # G^0 == 1
+
+    m = int(math.isqrt(Q) + 1)
+
+    # baby steps: store G^j -> j
+    baby = {}
+    e = 1
+    for j in range(m):
+        if e not in baby:
+            baby[e] = j
+        e = (e * G) % Q
+
+    # compute G^m mod Q
+    Gm = pow(G, m, Q)
+
+    inv_Gm = modinv(Gm, Q)
+    if inv_Gm is None:
+        # if inverse doesn't exist, try to fall back to small brute force up to m
+        # (very unlikely for valid inputs where Q is prime)
+        y = H
+        for i in range(m + 1):
+            if y in baby:
+                return i * m + baby[y]
+            y = (y * Gm) % Q  # advance without inverse
+        return None
+
+    # giant steps
+    y = H
+    for i in range(m + 1):
+        if y in baby:
+            return i * m + baby[y]
+        y = (y * inv_Gm) % Q
+
+    return None
+
+def main():
+    data = sys.stdin.read().strip().split()
+    if not data:
+        return
+    G, H, Q = map(int, data)
+    x = discrete_log_bsgs(G, H, Q)
+    if x is None:
+        print("No solution")
+    else:
+        print(x)
+
+if __name__ == "__main__":
+    main()
